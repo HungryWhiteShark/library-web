@@ -7,19 +7,23 @@ import com.example.app.model.dto.UserInfoRequest
 import com.example.app.model.model.UserModel
 import com.example.app.model.service.AuthenticationService
 import com.example.app.model.service.DeviceInfoService
+import com.example.app.model.service.ImageService
 import com.example.app.utils.LogUtils
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.http.HttpHeaders
+import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
+import org.springframework.web.multipart.MultipartFile
 
 
 
 @RestController
 @RequestMapping("/auth")
 class LoginController(
-    private val authService: AuthenticationService, private val userModel: UserModel): BaseController() {
+    private val authService: AuthenticationService, private val userModel: UserModel, private val imageService: ImageService
+): BaseController() {
 
     @PostMapping(value = ["/login"])
     fun login(@RequestBody authRequest: AuthenticationRequest,
@@ -40,22 +44,6 @@ class LoginController(
             user["email"] = authRequest.email
 
             return responseData(LoginResponseDTO(authResponse.accessToken, user), 100, "")
-        }
-        catch (e: Exception) {
-            LogUtils.logError(e.message.toString())
-            response(500, "system-error")
-        }
-    }
-
-
-    @PostMapping(value = ["/register"])
-    fun register(@RequestBody user: UserInfoRequest, req: HttpServletRequest): ResponseEntity<Any> {
-        return try {
-            req.getHeader("User-Agent") ?: "Unknown"
-
-            val result = userModel.registerUser(user)
-            return if (result.success) responseData(result.data)
-                else response(result.code, result.message)
         }
         catch (e: Exception) {
             LogUtils.logError(e.message.toString())
@@ -93,6 +81,42 @@ class LoginController(
     }
 
 
+    @PostMapping(value = ["/register"], consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
+    fun register(
+        @RequestPart("user") user: UserInfoRequest, req: HttpServletRequest,
+        @RequestPart("file", required = false) file: MultipartFile?): ResponseEntity<Any> {
+
+        return try {
+            req.getHeader("User-Agent") ?: "Unknown"
+
+            file?.let {
+                user.avatar = imageService.updateAvatar(user.email, it)
+            }
+
+            val result = userModel.registerUser(user)
+            return if (result.success) responseData(result.data)
+            else response(result.code, result.message)
+        }
+        catch (e: Exception) {
+            LogUtils.logError(e.message.toString())
+            response(500, "system-error")
+        }
+    }
+
+
+    @GetMapping(value = ["/check_email"])
+    fun checkAvailableEmail(@RequestParam email: String): ResponseEntity<Any> {
+        return try {
+            val result = userModel.checkAvailableEmail(email)
+            return if (result.success) responseData(result.data)
+            else response(result.code, result.message)
+        }
+        catch (e: Exception) {
+            LogUtils.logError(e.message.toString())
+            response(500, "system-error")
+        }
+    }
+
 
     @PostMapping(value = ["/logout"])
     fun logout(
@@ -128,6 +152,4 @@ class LoginController(
             response(500, "system-error")
         }
     }
-
 }
-

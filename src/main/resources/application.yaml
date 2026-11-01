@@ -7,15 +7,19 @@ spring:
     password: ${POSTGRES_PASSWORD}
     driver-class-name: org.postgresql.Driver
   jpa:
+    open-in-view: false
     hibernate:
       ddl-auto: update
     properties:
       hibernate:
         default_schema: test
-        dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
 
 jwt:
   key: ${JWT_KEY}
   access-token-expiration: 3600000
   refresh-token-expiration: 1296000000
+
+app:
+  upload:
+    dir: uploads/avatars

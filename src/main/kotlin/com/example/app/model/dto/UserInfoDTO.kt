@@ -1,5 +1,6 @@
 package com.example.app.model.dto
 
+import com.example.app.db.UserInfo
 import java.time.LocalDateTime
 
 
@@ -16,14 +17,28 @@ data class UserInfoRequest(
 )
 
 
-data class UserInfoResponse(
-    var citizenId: String? = null,
-    var fullName: String = "",
-    var email: String = "",
-    var password: String = "",
-    var birthdate: LocalDateTime? = null,
-    var gender: Boolean = true,
-    var phoneNumber: String? = null,
-    var role: Int = 0,
+class UserInfoResponse {
+    var citizenId: String? = null
+    var fullName: String = ""
+    var email: String = ""
+    var password: String = ""
+    var birthdate: LocalDateTime? = null
+    var gender: Boolean = true
+    var phoneNumber: String? = null
+    var role: Int = 0
     var avatar: String? = null
-)
+
+
+    fun toUserInfo(): UserInfo {
+        return UserInfo(
+            fullName = this.fullName,
+            email = this.email,
+            gender = this.gender,
+            citizenId = this.citizenId,
+            birthdate = this.birthdate,
+            phoneNumber = this.phoneNumber,
+            role = this.role,
+            password = this.password
+        )
+    }
+}

@@ -14,18 +14,7 @@ import org.springframework.stereotype.Service
 @Service
 class UserModel(private val userRepo: UserInfoRepo) {
 
-    fun UserInfoResponse.toUserInfo(): UserInfo {
-        return UserInfo(
-            fullName = this.fullName,
-            email = this.email,
-            gender = this.gender,
-            citizenId = this.citizenId,
-            birthdate = this.birthdate,
-            phoneNumber = this.phoneNumber,
-            role = this.role,
-            password = this.password
-        )
-    }
+
 
 
     fun registerUser(user: UserInfoRequest): Result {
@@ -126,6 +115,18 @@ class UserModel(private val userRepo: UserInfoRepo) {
 
             LogUtils.logInfo("old-password-not-correct")
             Result("old-password-not-correct", 100)
+        }
+        catch (e: Exception) {
+            LogUtils.logError(e.message.toString(), e)
+            Result(e.message.toString(), 101)
+        }
+    }
+
+
+    fun checkAvailableEmail(email: String): Result {
+        return try {
+            val result = userRepo.getUserInfo(email = email).firstOrNull()
+            return Result("", 100, result == null)
         }
         catch (e: Exception) {
             LogUtils.logError(e.message.toString(), e)
