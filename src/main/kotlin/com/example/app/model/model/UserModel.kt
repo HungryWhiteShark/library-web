@@ -7,16 +7,14 @@ import com.example.app.model.dto.UserInfoResponse
 import com.example.app.model.repo.UserInfoRepo
 import com.example.app.model.service.Result
 import com.example.app.utils.LogUtils
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 
 
 
 @Service
-class UserModel(private val userRepo: UserInfoRepo) {
-
-
-
-
+class UserModel(@Value($$"${app.upload.dir}") private val uploadDir: String,
+    private val userRepo: UserInfoRepo) {
     fun registerUser(user: UserInfoRequest): Result {
         return try {
             userRepo.getUserInfo(email = user.email, citizenId = user.citizenId).firstOrNull().let {
@@ -30,7 +28,7 @@ class UserModel(private val userRepo: UserInfoRepo) {
                         fullName = user.fullName,
                         birthdate = user.birthdate,
                         gender = user.gender,
-                        avatar = user.avatar,
+                        avatar = uploadDir.split("/").last() + "/" + user.avatar,
                         role = 2
                     )
                     return Result("", 100, userRepo.addUser(new))
