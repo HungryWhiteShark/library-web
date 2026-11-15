@@ -3,7 +3,11 @@ package com.example.app.controller
 import com.example.app.base.BaseController
 import com.example.app.model.dto.UserInfoRequest
 import com.example.app.model.model.UserModel
+import com.example.app.model.service.AuthenticationService
 import com.example.app.utils.LogUtils
+import jakarta.servlet.http.HttpServletResponse
+import org.springframework.http.HttpHeaders
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.core.userdetails.UserDetails
@@ -13,7 +17,8 @@ import org.springframework.web.bind.annotation.*
 
 @RestController
 @RequestMapping("/user")
-class UserController(private val userModel: UserModel): BaseController() {
+class UserController(private val userModel: UserModel,
+                     private val authService: AuthenticationService): BaseController() {
 
     @GetMapping(value = ["/user"])
     fun getUserInfo(@RequestParam email: String?, @RequestParam citizenId: String?, @RequestParam deleted: Boolean): ResponseEntity<Any> {
@@ -56,11 +61,20 @@ class UserController(private val userModel: UserModel): BaseController() {
 
 
     @PostMapping(value = ["/change-password"])
-    fun changeUserPassword(@AuthenticationPrincipal user: UserDetails, @RequestParam oldPassword: String, @RequestParam newPassword: String): ResponseEntity<Any> {
+    fun changeUserPassword(@AuthenticationPrincipal user: UserDetails, response: HttpServletResponse,
+                           @RequestParam oldPassword: String, @RequestParam newPassword: String): ResponseEntity<Any> {
         return try {
             val result = userModel.changeUserPassword(user.username, oldPassword, newPassword)
-            return if (result.success) responseData(result.data)
-            else response(result.code, result.message)
+            if (!result.success) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(mapOf("error" to "Current password is incorrect"))
+            }
+
+            authService.deleteRefreshToken(email = user.username)
+            val cookie = authService.createCookie(null, 0)
+            response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString())
+
+            return ResponseEntity.ok(mapOf("message" to "Password updated successfully"))
         }
         catch (e: Exception) {
             LogUtils.logError(e.message.toString())

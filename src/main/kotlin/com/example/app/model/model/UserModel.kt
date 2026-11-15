@@ -8,13 +8,16 @@ import com.example.app.model.repo.UserInfoRepo
 import com.example.app.model.service.Result
 import com.example.app.utils.LogUtils
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 
 
 
 @Service
 class UserModel(@Value($$"${app.upload.dir}") private val uploadDir: String,
-    private val userRepo: UserInfoRepo) {
+    private val userRepo: UserInfoRepo,
+    private val passwordEncoder: PasswordEncoder) {
+
     fun registerUser(user: UserInfoRequest): Result {
         return try {
             userRepo.getUserInfo(email = user.email, citizenId = user.citizenId).firstOrNull().let {
@@ -103,16 +106,17 @@ class UserModel(@Value($$"${app.upload.dir}") private val uploadDir: String,
 
     fun changeUserPassword(email: String, oldPassword: String, newPassword: String): Result {
         return try {
-            val hashedOldPassword = ApplicationConfig().encoder().encode(oldPassword)!!
-            userRepo.getUserInfo(email = email, password = hashedOldPassword).firstOrNull().let {
+            userRepo.getUserInfo(email = email).firstOrNull().let {
                 if (it != null) {
-                    it.password = ApplicationConfig().encoder().encode(newPassword)!!
-                    return Result("", 100, userRepo.addUser(it.toUserInfo()))
+                    if (passwordEncoder.matches(oldPassword, it.password)) {
+                        it.password = passwordEncoder.encode(newPassword)!!
+                        return Result("", 100, userRepo.addUser(it.toUserInfo()))
+                    }
                 }
             }
 
-            LogUtils.logInfo("old-password-not-correct")
-            Result("old-password-not-correct", 100)
+            LogUtils.logInfo("password-not-correct")
+            Result("password-not-correct", 101)
         }
         catch (e: Exception) {
             LogUtils.logError(e.message.toString(), e)

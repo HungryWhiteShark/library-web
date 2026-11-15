@@ -57,7 +57,7 @@ class AuthenticationService(
 
 
 
-    fun deleteRefreshToken(email: String?, deviceInfo: String?, refreshToken: String?): String {
+    fun deleteRefreshToken(email: String?, deviceInfo: String? = null, refreshToken: String? = null): String {
         try {
             val returnMessage = refreshTokenModel.deleteRefreshToken(email, deviceInfo, refreshToken).message
             returnMessage.let {
@@ -75,7 +75,6 @@ class AuthenticationService(
             return e.localizedMessage
         }
     }
-
 
 
     fun createCookie(refreshToken: String?, maxAge: Long?): ResponseCookie {

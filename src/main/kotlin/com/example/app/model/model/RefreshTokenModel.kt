@@ -53,10 +53,9 @@ class RefreshTokenModel(
                     refreshTokenRepo.addRefreshToken(it)
                     return Result("", 100, it.email)
                 }
-                else {
-                    LogUtils.logInfo("update-refresh-token-error")
-                    Result("update-refresh-token-error", 101, null)
-                }
+
+                LogUtils.logInfo("cannot-update-refresh-token")
+                Result("cannot-update-refresh-token", 101, null)
             }
         }
         catch (e: Exception) {

@@ -11,5 +11,5 @@ data class RefreshTokenDTO(
 
 data class LoginResponseDTO(
     val token: String? = null,
-    val user: HashMap<String, Any>
+    val user: UserInfoResponse
 )

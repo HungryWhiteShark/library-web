@@ -38,6 +38,7 @@ class UserInfoResponse {
             birthdate = this.birthdate,
             phoneNumber = this.phoneNumber,
             role = this.role,
+            avatar = this.avatar,
             password = this.password
         )
     }

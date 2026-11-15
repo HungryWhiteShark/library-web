@@ -35,14 +35,7 @@ class LoginController(
             val cookie = authService.createCookie(authResponse.refreshToken!!, null)
             response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString())
 
-            val user = hashMapOf<String, Any>()
-            userModel.getUserInfo(email = authRequest.email, null, false).first().let {
-                user["fullName"] = it.fullName
-                user["avatar"] = it.avatar ?: ""
-                user["role"] = it.role
-            }
-            user["email"] = authRequest.email
-
+            val user = userModel.getUserInfo(email = authRequest.email, null, false).first()
             return responseData(LoginResponseDTO(authResponse.accessToken, user), 100, "")
         }
         catch (e: Exception) {
@@ -62,14 +55,7 @@ class LoginController(
                 val cookie = authService.createCookie(result.refreshToken!!, null)
                 response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString())
 
-                val user = hashMapOf<String, Any>()
-                userModel.getUserInfo(result.email, null, false).first().let {
-                    user["fullName"] = it.fullName
-                    user["avatar"] = it.avatar ?: ""
-                    user["role"] = it.role
-                }
-                user["email"] = result.email.toString()
-
+                val user = userModel.getUserInfo(result.email, null, false).first()
                 return responseData(LoginResponseDTO(result.accessToken, user), 100, "")
             }
             else response(401, "Unauthorized")
@@ -138,7 +124,7 @@ class LoginController(
                 val userAgent = req.getHeader("User-Agent") ?: "Unknown"
                 val deviceInfo = DeviceInfoService().getDeviceInfo(userAgent).message
 
-                val message = authService.deleteRefreshToken(email,deviceInfo, token)
+                val message = authService.deleteRefreshToken(email, deviceInfo, token)
                 if (message.isNotEmpty()) response(101, message)
             }
 

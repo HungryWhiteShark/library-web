@@ -1,9 +1,25 @@
 package com.example.app.utils
 
 import com.example.app.db.RefreshToken
+import io.jsonwebtoken.ExpiredJwtException
+import org.springframework.http.HttpStatus
+import org.springframework.http.ResponseEntity
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
+import org.springframework.web.bind.annotation.ExceptionHandler
+import org.springframework.web.bind.annotation.RestControllerAdvice
+
+
+
+@RestControllerAdvice
+class GlobalExceptionHandler {
+    @ExceptionHandler(ExpiredJwtException::class)
+    fun handleExpiredJwt(e: ExpiredJwtException): ResponseEntity<*> {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+            .body(mapOf("error" to "Token has expired. Please refresh your session."))
+    }
+}
 
 
 
