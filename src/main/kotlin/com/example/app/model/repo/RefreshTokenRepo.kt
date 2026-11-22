@@ -21,7 +21,7 @@ class RefreshTokenRepo(private val jdbc: NamedParameterJdbcTemplate, private val
         val params = MapSqlParameterSource()
         val sql = buildString {
             append("select * from ${RefreshToken.TABLE} where expiry_date >= :expiry ")
-            params.addValue("expiry", System.currentTimeMillis() / 1000)
+            params.addValue("expiry", System.currentTimeMillis())
             email?.let {
                 append(" and email like '%' || :email || '%' ")
                 params.addValue("email", it)

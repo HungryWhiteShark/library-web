@@ -21,9 +21,7 @@ class AuthenticationService(
     , private val jwtUtil: JwtUtil
     , private val refreshTokenModel: RefreshTokenModel) {
 
-    fun authentication(authRequest: AuthenticationRequest, userAgent: String,
-                       ipAddress: String): AuthenticationResponse {
-
+    fun authentication(authRequest: AuthenticationRequest, userAgent: String, ipAddress: String): AuthenticationResponse {
         authManager.authenticate(UsernamePasswordAuthenticationToken(
             authRequest.email, authRequest.password
         ))

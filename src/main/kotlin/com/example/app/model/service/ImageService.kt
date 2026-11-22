@@ -25,7 +25,7 @@ class ImageService(@Value($$"${app.upload.dir}") private val uploadDir: String,
 
     @Transactional
     fun updateAvatar(email: String, file: MultipartFile): String {
-        userRepo.getUserInfo(email = email).firstOrNull().let {
+        userRepo.getUserInfo(email = email).content.firstOrNull().let {
             it?.avatar?.let { old ->
                 val oldFile = path.resolve(old).normalize()
                 if (Files.exists(oldFile) && oldFile.startsWith(path)) {

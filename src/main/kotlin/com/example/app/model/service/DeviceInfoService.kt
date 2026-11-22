@@ -11,17 +11,17 @@ import org.springframework.stereotype.Service
 class DeviceInfoService: BaseService() {
     private val uaa = UserAgentAnalyzer.newBuilder().hideMatcherLoadStats().build()
 
-    fun getDeviceInfo(userAgent: String): Result {
+    fun getDeviceInfo(userAgent: String): ResultDTO {
         return try {
             val agent = uaa.parse(userAgent)
             val os = agent.getValue("OperatingSystemNameVersion")
             val browser = agent.getValue("AgentNameVersion")
             LogUtils.logInfo("$browser on $os")
-            Result("$browser on $os", 100)
+            ResultDTO("$browser on $os", 100)
         }
         catch (e: Exception) {
             LogUtils.logError(e.message.toString(), e)
-            Result(e.message.toString(), 101)
+            ResultDTO(e.message.toString(), 101)
         }
     }
 }

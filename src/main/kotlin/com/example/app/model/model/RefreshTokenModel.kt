@@ -5,7 +5,7 @@ import com.example.app.db.RefreshToken
 import com.example.app.model.dto.RefreshTokenDTO
 import com.example.app.model.repo.RefreshTokenRepo
 import com.example.app.model.service.DeviceInfoService
-import com.example.app.model.service.Result
+import com.example.app.model.service.ResultDTO
 import com.example.app.utils.LogUtils
 import org.springframework.stereotype.Component
 
@@ -16,7 +16,7 @@ class RefreshTokenModel(
         private val jwtProperties: JwtProperties,
         private val refreshTokenRepo: RefreshTokenRepo) {
 
-    fun createRefreshToken(data: RefreshTokenDTO): Result {
+    fun createRefreshToken(data: RefreshTokenDTO): ResultDTO {
         return try {
             val deviceInfo = DeviceInfoService().getDeviceInfo(data.userAgent).message
             val expiryDate = jwtProperties.refreshTokenExpiration.toMillis() + System.currentTimeMillis()
@@ -30,20 +30,20 @@ class RefreshTokenModel(
                         email = data.email,
                         revoked = false
                     )
-                    return Result("", 100, refreshTokenRepo.addRefreshToken(new))
+                    return ResultDTO("", 100, refreshTokenRepo.addRefreshToken(new))
                 }
 
-                else Result("", 100, updateRefreshToken(it.tokenValue, data.tokenValue))
+                else ResultDTO("", 100, updateRefreshToken(it.tokenValue, data.tokenValue))
             }
         }
         catch (e: Exception) {
             LogUtils.logError(e.message.toString(), e)
-            Result("error", 101)
+            ResultDTO("error", 101)
         }
     }
 
 
-    fun updateRefreshToken(requestToken: String?, tokenValue: String): Result {
+    fun updateRefreshToken(requestToken: String?, tokenValue: String): ResultDTO {
         return try {
             val expiryDate = jwtProperties.refreshTokenExpiration.toMillis() + System.currentTimeMillis()
             refreshTokenRepo.getRefreshToken(requestToken = requestToken).firstOrNull().let {
@@ -51,33 +51,33 @@ class RefreshTokenModel(
                     it.tokenValue = tokenValue
                     it.expiryDate = expiryDate
                     refreshTokenRepo.addRefreshToken(it)
-                    return Result("", 100, it.email)
+                    return ResultDTO("", 100, it.email)
                 }
 
                 LogUtils.logInfo("cannot-update-refresh-token")
-                Result("cannot-update-refresh-token", 101, null)
+                ResultDTO("cannot-update-refresh-token", 101, null)
             }
         }
         catch (e: Exception) {
             LogUtils.logError(e.message.toString(), e)
-            return Result("error", 101)
+            return ResultDTO("error", 101)
         }
     }
 
 
-    fun deleteRefreshToken(email: String?, deviceInfo: String?, tokenValue: String?): Result {
+    fun deleteRefreshToken(email: String?, deviceInfo: String?, tokenValue: String?): ResultDTO {
         return try {
             refreshTokenRepo.getRefreshToken(email, deviceInfo, tokenValue).firstOrNull().let {
                 if (it != null) {
-                    return Result("", 100, refreshTokenRepo.deleteRefreshToken(it))
+                    return ResultDTO("", 100, refreshTokenRepo.deleteRefreshToken(it))
                 }
             }
             LogUtils.logInfo("refresh token not found")
-            Result("refresh token not found", 101)
+            ResultDTO("refresh token not found", 101)
         }
         catch (e: Exception) {
             LogUtils.logError(e.message.toString(), e)
-            Result("error", 101)
+            ResultDTO("error", 101)
         }
     }
 

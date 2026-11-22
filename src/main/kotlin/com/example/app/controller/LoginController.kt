@@ -3,7 +3,7 @@ package com.example.app.controller
 import com.example.app.base.BaseController
 import com.example.app.model.dto.AuthenticationRequest
 import com.example.app.model.dto.LoginResponseDTO
-import com.example.app.model.dto.UserInfoRequest
+import com.example.app.model.dto.UserRegisterRequest
 import com.example.app.model.model.UserModel
 import com.example.app.model.service.AuthenticationService
 import com.example.app.model.service.DeviceInfoService
@@ -21,9 +21,8 @@ import org.springframework.web.multipart.MultipartFile
 
 @RestController
 @RequestMapping("/auth")
-class LoginController(
-    private val authService: AuthenticationService, private val userModel: UserModel, private val imageService: ImageService
-): BaseController() {
+class LoginController(private val authService: AuthenticationService,
+                      private val userModel: UserModel, private val imageService: ImageService): BaseController() {
 
     @PostMapping(value = ["/login"])
     fun login(@RequestBody authRequest: AuthenticationRequest,
@@ -69,12 +68,10 @@ class LoginController(
 
     @PostMapping(value = ["/register"], consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
     fun register(
-        @RequestPart("user") user: UserInfoRequest, req: HttpServletRequest,
+        @RequestPart("user") user: UserRegisterRequest, req: HttpServletRequest,
         @RequestPart("file", required = false) file: MultipartFile?): ResponseEntity<Any> {
-
         return try {
             req.getHeader("User-Agent") ?: "Unknown"
-
             file?.let {
                 user.avatar = imageService.updateAvatar(user.email, it)
             }

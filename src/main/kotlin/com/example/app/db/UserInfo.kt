@@ -12,7 +12,9 @@ import java.time.LocalDateTime
 @Table(
     name = UserInfo.TABLE,
     indexes = [
-        Index(name = "idx_${UserInfo.TABLE}_email", columnList = "email")
+        Index(name = "idx_${UserInfo.TABLE}_email",
+            columnList = "email, full_name, phone_number, date_updated desc, date_created desc"
+        )
     ]
 )
 data class UserInfo (
@@ -44,6 +46,9 @@ data class UserInfo (
     @Column(columnDefinition = "text", nullable = true)
     var avatar: String? = null,
 
+    @Column(columnDefinition = "varchar(255)", nullable = false)
+    var timezone: String = "Asia/Ho_Chi_Minh",
+
     @Column(name = "date_created", updatable = false)
     var dateCreated: LocalDateTime = LocalDateTime.now(),
 
@@ -56,5 +61,7 @@ data class UserInfo (
 ): Serializable {
     companion object {
         const val TABLE = "lib_user"
+        const val DATE_UPDATED = "date_updated"
+        const val DATE_CREATED = "date_created"
     }
 }

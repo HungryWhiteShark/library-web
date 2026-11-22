@@ -11,7 +11,5 @@ class WebConfig: WebMvcConfigurer {
     override fun addResourceHandlers(handler: ResourceHandlerRegistry) {
         handler.addResourceHandler("/avatars/**")
             .addResourceLocations("file:uploads/avatars/")
-
     }
-
 }

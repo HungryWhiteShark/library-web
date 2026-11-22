@@ -1,23 +1,25 @@
 package com.example.app.controller
 
 import com.example.app.base.BaseController
-import com.example.app.model.dto.UserInfoRequest
+import com.example.app.model.dto.UserUpdateRequest
 import com.example.app.model.model.UserModel
 import com.example.app.model.service.AuthenticationService
+import com.example.app.model.service.ImageService
 import com.example.app.utils.LogUtils
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
+import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.core.userdetails.UserDetails
 import org.springframework.web.bind.annotation.*
-
+import org.springframework.web.multipart.MultipartFile
 
 
 @RestController
 @RequestMapping("/user")
-class UserController(private val userModel: UserModel,
+class UserController(private val userModel: UserModel, private val imageService: ImageService,
                      private val authService: AuthenticationService): BaseController() {
 
     @GetMapping(value = ["/user"])
@@ -32,12 +34,20 @@ class UserController(private val userModel: UserModel,
     }
 
 
-    @PutMapping(value = ["/profile"])
-    fun updateUserInfo(@RequestBody req: UserInfoRequest): ResponseEntity<Any> {
+    @PutMapping(value = ["/profile"], consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
+    fun updateUserInfo(@RequestPart("user") req: UserUpdateRequest,
+                       @RequestPart("file", required = false) file: MultipartFile?): ResponseEntity<Any> {
         return try {
-            val result = userModel.updateUserInfo(req)
-            return if (result.success) responseData(result.data)
-            else response(result.code, result.message)
+            file?.let {
+                req.avatar = imageService.updateAvatar(req.email, it)
+            }
+
+            val res = userModel.updateUserInfo(req)
+            if (!res.success) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(mapOf("error" to "Update profile fail"))
+            }
+            return ResponseEntity.ok(mapOf("message" to "Update profile successfully"))
         }
         catch (e: Exception) {
             LogUtils.logError(e.message.toString())

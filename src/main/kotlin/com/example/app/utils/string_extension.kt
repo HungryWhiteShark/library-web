@@ -39,17 +39,17 @@ fun <T> JsonNode.toListObject(clazz: Class<T>): List<T> {
 //        }
 //        .build()
 
-    val result = arrayListOf<T>()
+    val ResultDTO = arrayListOf<T>()
     try {
         this.forEach {
-            result.add(it.toObject(clazz)?:clazz.getDeclaredConstructor(Any::class.java)
+            ResultDTO.add(it.toObject(clazz)?:clazz.getDeclaredConstructor(Any::class.java)
             .newInstance())
         }
     }
     catch (_: Exception) {
         emptyList<T>()
     }
-    return result
+    return ResultDTO
 }
 
 
