@@ -16,12 +16,12 @@ import kotlin.collections.set
 @Transactional
 class UserInfoRepo(private val jdbc: NamedParameterJdbcTemplate, private val db: DatabaseService) {
     fun getUserInfo(password: String? = null, email: String? = null, total: Boolean = false,
-                    citizenId: String? = null, deleted: Boolean = false, rawPage: Int = 0, rawSize: Int = 20): PaginationResponse<UserInfoResponse> {
+                    citizenId: String? = null, role: Int? = null, deleted: Boolean = false, rawPage: Int = 0, rawSize: Int = 20): PaginationResponse<UserInfoResponse> {
         val params = hashMapOf<String, Any>()
         val page = rawPage.coerceAtLeast(0)
         val size = rawSize.coerceIn(1, 100)
 
-        val sql = buildString {
+        fun sql(total: Boolean = false) = buildString {
             if (total) {
                 append(" select count(*) from ${UserInfo.TABLE} where 1 = 1 ")
             }
@@ -44,28 +44,29 @@ class UserInfoRepo(private val jdbc: NamedParameterJdbcTemplate, private val db:
                 append(" and ${UserInfo::password.name} = :password ")
                 params["password"] = it
             }
+            role?.let {
 
-            append(" order by ${UserInfo.DATE_UPDATED} desc, ${UserInfo.DATE_CREATED} desc ")
+                append(" and ${UserInfo::role.name} = :role ")
+                params["role"] = it
+            }
 
             if (!total) {
+                append(" order by ${UserInfo.DATE_UPDATED} desc, ${UserInfo.DATE_CREATED} desc ")
                 append(" limit :size offset :offset ")
                 params["size"] = size
                 params["offset"] = size * page
             }
         }.trimIndent()
 
-        val content =  jdbc.query(
-            sql, params,
+        val content = jdbc.query(
+            sql(false), params,
             BeanPropertyRowMapper(UserInfoResponse::class.java)
         )
 
-        if (total) {
-            val totalCount = jdbc.queryForObject(sql, params, Long::class.java) ?: 0L
-            val totalPages = if (totalCount == 0L) 0 else ((totalCount + size - 1) / size).toInt()
-            return PaginationResponse(content, page, size, totalCount, totalPages)
-        }
+        val totalCount = jdbc.queryForObject(sql(true), params, Long::class.java) ?: 0L
+        val totalPages = if (totalCount == 0L) 0 else ((totalCount + size - 1) / size).toInt()
+        return PaginationResponse(content, page, size, totalCount, totalPages)
 
-        return PaginationResponse(content, page, size)
     }
 
 

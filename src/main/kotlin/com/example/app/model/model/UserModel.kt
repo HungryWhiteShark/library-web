@@ -1,6 +1,7 @@
 package com.example.app.model.model
 
 import com.example.app.db.UserInfo
+import com.example.app.model.dto.PaginationResponse
 import com.example.app.model.dto.UserUpdateRequest
 import com.example.app.model.dto.UserInfoResponse
 import com.example.app.model.dto.UserRegisterRequest
@@ -48,14 +49,18 @@ class UserModel(@Value($$"${app.upload.dir}") private val uploadDir: String,
     }
 
 
-    fun getUserInfo(email: String?, citizenId: String?, deleted: Boolean): List<UserInfoResponse> {
+    fun getUserInfo(email: String?, citizenId: String?, deleted: Boolean, total: Boolean = false,
+                    page: Int = 0, size: Int = 0, role: Int? = null): PaginationResponse<UserInfoResponse> {
         return try {
-            val res = userRepo.getUserInfo(email = email, citizenId = citizenId, deleted = deleted)
-            return res.content.ifEmpty { emptyList() }
+            println(role)
+            return userRepo.getUserInfo(
+                email = email, citizenId = citizenId, deleted = deleted,
+                rawPage = page, rawSize = size, total = total, role = role
+            )
         }
         catch (e: Exception) {
             LogUtils.logError(e.message.toString(), e)
-            emptyList()
+            PaginationResponse()
         }
     }
 

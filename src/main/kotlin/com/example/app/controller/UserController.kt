@@ -1,6 +1,7 @@
 package com.example.app.controller
 
 import com.example.app.base.BaseController
+import com.example.app.model.dto.UserInfoRequest
 import com.example.app.model.dto.UserUpdateRequest
 import com.example.app.model.model.UserModel
 import com.example.app.model.service.AuthenticationService
@@ -17,15 +18,17 @@ import org.springframework.web.bind.annotation.*
 import org.springframework.web.multipart.MultipartFile
 
 
+
 @RestController
 @RequestMapping("/user")
 class UserController(private val userModel: UserModel, private val imageService: ImageService,
                      private val authService: AuthenticationService): BaseController() {
 
-    @GetMapping(value = ["/user"])
-    fun getUserInfo(@RequestParam email: String?, @RequestParam citizenId: String?, @RequestParam deleted: Boolean): ResponseEntity<Any> {
+    @PostMapping(value = ["/user"])
+    fun getUserInfo(@RequestBody req: UserInfoRequest): ResponseEntity<Any> {
         return try {
-            responseData(userModel.getUserInfo(email, citizenId, deleted))
+            responseData(userModel.getUserInfo(req.email, req.citizenId,
+                req.deleted, req.total, req.page, req.size, req.role))
         }
         catch (e: Exception) {
             LogUtils.logError(e.message.toString())

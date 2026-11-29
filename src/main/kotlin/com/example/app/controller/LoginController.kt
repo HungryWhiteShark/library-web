@@ -34,7 +34,7 @@ class LoginController(private val authService: AuthenticationService,
             val cookie = authService.createCookie(authResponse.refreshToken!!, null)
             response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString())
 
-            val user = userModel.getUserInfo(email = authRequest.email, null, false).first()
+            val user = userModel.getUserInfo(email = authRequest.email, null, false).content.first()
             return responseData(LoginResponseDTO(authResponse.accessToken, user), 100, "")
         }
         catch (e: Exception) {
@@ -54,7 +54,7 @@ class LoginController(private val authService: AuthenticationService,
                 val cookie = authService.createCookie(result.refreshToken!!, null)
                 response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString())
 
-                val user = userModel.getUserInfo(result.email, null, false).first()
+                val user = userModel.getUserInfo(result.email, null, false).content.first()
                 return responseData(LoginResponseDTO(result.accessToken, user), 100, "")
             }
             else response(401, "Unauthorized")
