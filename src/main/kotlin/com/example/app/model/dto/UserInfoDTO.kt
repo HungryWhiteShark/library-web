@@ -31,12 +31,14 @@ data class UserRegisterRequest(
 
 data class UserInfoRequest(
     val email: String? = null,
-    val citizenId: String? = null,
+    val phoneNumber: String? = null,
+    val fullName: String? = null,
     val deleted: Boolean = false,
     val total: Boolean = false,
     val page: Int = 1,
     val size: Int = 10,
-    val role: Int = 2
+    val role: Int = 2,
+    val sort: String? = null
 )
 
 

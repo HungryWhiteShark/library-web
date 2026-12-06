@@ -21,7 +21,7 @@ class UserModel(@Value($$"${app.upload.dir}") private val uploadDir: String,
 
     fun registerUser(user: UserRegisterRequest): ResultDTO {
         return try {
-            userRepo.getUserInfo(email = user.email, citizenId = user.citizenId).content.firstOrNull().let {
+            userRepo.findByEmail(user.email).firstOrNull().let {
                 if (it == null) {
                     val hashedPassword = passwordEncoder.encode(user.password)
                     val new = UserInfo(
@@ -49,13 +49,13 @@ class UserModel(@Value($$"${app.upload.dir}") private val uploadDir: String,
     }
 
 
-    fun getUserInfo(email: String?, citizenId: String?, deleted: Boolean, total: Boolean = false,
-                    page: Int = 0, size: Int = 0, role: Int? = null): PaginationResponse<UserInfoResponse> {
+    fun getUserInfo(
+        email: String?, fullName: String? = null, phoneNumber: String? = null, deleted: Boolean, total: Boolean? = false,
+        page: Int = 0, size: Int = 0, role: Int? = null, sort: String? = null): PaginationResponse<UserInfoResponse> {
         return try {
-            println(role)
             return userRepo.getUserInfo(
-                email = email, citizenId = citizenId, deleted = deleted,
-                rawPage = page, rawSize = size, total = total, role = role
+                email = email, phoneNumber = phoneNumber, deleted = deleted, fullName = fullName,
+                rawPage = page, rawSize = size, total = total ?: false, role = role, sort = sort
             )
         }
         catch (e: Exception) {
@@ -67,7 +67,7 @@ class UserModel(@Value($$"${app.upload.dir}") private val uploadDir: String,
 
     fun deleteUserInfo(email: String): ResultDTO {
         return try {
-            userRepo.getUserInfo(email = email).content.firstOrNull().let {
+            userRepo.findByEmail(email).firstOrNull().let {
                 if (it != null) {
                     return ResultDTO("", 100, userRepo.deleteUser(it.toUserInfo()))
                 }
@@ -85,7 +85,7 @@ class UserModel(@Value($$"${app.upload.dir}") private val uploadDir: String,
 
     fun updateUserInfo(req: UserUpdateRequest): ResultDTO {
         return try {
-            userRepo.getUserInfo(email = req.email).content.firstOrNull().let {
+            userRepo.findByEmail(req.email).firstOrNull().let {
                 if (it != null) {
                     it.citizenId = req.citizenId
                     it.gender = req.gender
@@ -131,7 +131,7 @@ class UserModel(@Value($$"${app.upload.dir}") private val uploadDir: String,
 
     fun checkAvailableEmail(email: String): ResultDTO {
         return try {
-            val res = userRepo.getUserInfo(email = email).content.firstOrNull()
+            val res = userRepo.findByEmail(email).firstOrNull()
             return ResultDTO("", 100, res == null)
         }
         catch (e: Exception) {

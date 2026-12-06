@@ -27,8 +27,8 @@ class UserController(private val userModel: UserModel, private val imageService:
     @PostMapping(value = ["/user"])
     fun getUserInfo(@RequestBody req: UserInfoRequest): ResponseEntity<Any> {
         return try {
-            responseData(userModel.getUserInfo(req.email, req.citizenId,
-                req.deleted, req.total, req.page, req.size, req.role))
+            responseData(userModel.getUserInfo(req.email, req.fullName, req.phoneNumber,
+                req.deleted, req.total, req.page, req.size, req.role, req.sort))
         }
         catch (e: Exception) {
             LogUtils.logError(e.message.toString())

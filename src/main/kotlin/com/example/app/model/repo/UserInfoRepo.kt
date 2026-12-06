@@ -12,17 +12,19 @@ import java.time.LocalDateTime
 import kotlin.collections.set
 
 
+
 @Repository
 @Transactional
 class UserInfoRepo(private val jdbc: NamedParameterJdbcTemplate, private val db: DatabaseService) {
     fun getUserInfo(password: String? = null, email: String? = null, total: Boolean = false,
-                    citizenId: String? = null, role: Int? = null, deleted: Boolean = false, rawPage: Int = 0, rawSize: Int = 20): PaginationResponse<UserInfoResponse> {
+                    phoneNumber: String? = null, fullName: String? = null, role: Int? = null, sort: String? = null, deleted: Boolean = false,
+                    rawPage: Int = 0, rawSize: Int = 20): PaginationResponse<UserInfoResponse> {
         val params = hashMapOf<String, Any>()
         val page = rawPage.coerceAtLeast(0)
         val size = rawSize.coerceIn(1, 100)
 
-        fun sql(total: Boolean = false) = buildString {
-            if (total) {
+        fun sql(totalCount: Boolean = false) = buildString {
+            if (totalCount) {
                 append(" select count(*) from ${UserInfo.TABLE} where 1 = 1 ")
             }
             else {
@@ -36,48 +38,71 @@ class UserInfoRepo(private val jdbc: NamedParameterJdbcTemplate, private val db:
                 append(" and ${UserInfo::deleted.name} is not null ")
             }
             else append(" and ${UserInfo::deleted.name} is null ")
-            citizenId?.let {
-                append(" and ${UserInfo::citizenId.name} = :citizen ")
-                params["citizen"] = it
+
+            fullName?.let {
+                append(" and lower(${sortColumnMap[UserInfo::fullName.name]}) like '%' || :fullName || '%' ")
+                params["fullName"] = it.lowercase()
+            }
+
+            phoneNumber?.let {
+                append(" and ${sortColumnMap[UserInfo::phoneNumber.name]}  like '%' || :phoneNumber || '%' ")
+                params["phoneNumber"] = it
             }
             password?.let {
                 append(" and ${UserInfo::password.name} = :password ")
                 params["password"] = it
             }
             role?.let {
-
                 append(" and ${UserInfo::role.name} = :role ")
                 params["role"] = it
             }
 
-            if (!total) {
-                append(" order by ${UserInfo.DATE_UPDATED} desc, ${UserInfo.DATE_CREATED} desc ")
+            if (!totalCount) {
+                sort?.let {
+                    val expr = sortExpression(it)
+                    append(" $expr ")
+                } ?: {
+                    append(" order by ${UserInfo.DATE_UPDATED} desc, ${UserInfo.DATE_CREATED} desc ")
+                }
                 append(" limit :size offset :offset ")
                 params["size"] = size
                 params["offset"] = size * page
             }
         }.trimIndent()
 
-        val content = jdbc.query(
-            sql(false), params,
+        val content = jdbc.query(sql(false), params,
             BeanPropertyRowMapper(UserInfoResponse::class.java)
         )
 
-        val totalCount = jdbc.queryForObject(sql(true), params, Long::class.java) ?: 0L
-        val totalPages = if (totalCount == 0L) 0 else ((totalCount + size - 1) / size).toInt()
-        return PaginationResponse(content, page, size, totalCount, totalPages)
+        if (total) {
+            val totalUsers = jdbc.queryForObject(sql(true), params, Long::class.java) ?: 0L
+            val totalPages = if (totalUsers == 0L) 0 else ((totalUsers + size - 1) / size).toInt()
+            return PaginationResponse(content, page, size, totalUsers, totalPages)
+        }
 
+        return PaginationResponse(content, 0, 0, 0, 0)
     }
 
 
     fun findPassword(email: String): String? {
+        val params = hashMapOf<String, Any>("email" to email)
+        val sql = " select password from ${UserInfo.TABLE} where ${UserInfo::deleted.name} is null " +
+                " and ${UserInfo::email.name} = :email ".trimIndent()
+
+        return jdbc.queryForObject(sql, params, String::class.java)
+    }
+
+
+    fun findByEmail(email: String): List<UserInfoResponse> {
         val params = hashMapOf<String, Any>()
 
-        val sql = " select password from ${UserInfo.TABLE} where ${UserInfo::deleted.name} is null " +
+        val sql = " select * from ${UserInfo.TABLE} where ${UserInfo::deleted.name} is null " +
                 " and ${UserInfo::email.name} = :email "
         params["email"] = email
 
-        return jdbc.queryForObject(sql, params, String::class.java)
+        return jdbc.query(sql, params,
+            BeanPropertyRowMapper(UserInfoResponse::class.java)
+        )
     }
 
 
@@ -100,5 +125,18 @@ class UserInfoRepo(private val jdbc: NamedParameterJdbcTemplate, private val db:
         data.deleted = LocalDateTime.now()
         return db.save(data)
     }
+
+    fun sortExpression(sort: String): String {
+        val parts = sort.split(",")
+        val columnName = sortColumnMap[parts[0]]
+        val order = parts[1]
+        return "order by lower($columnName) $order nulls last"
+    }
+
+    private val sortColumnMap: Map<String, String> = mapOf(
+        "fullName" to "full_name",
+        "email" to "email",
+        "phoneNumber" to "phone_number"
+    )
 
 }

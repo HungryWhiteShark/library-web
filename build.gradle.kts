@@ -30,7 +30,6 @@ dependencies {
 	// implementation("org.apache.logging.log4j:log4j-jcl")
 	implementation("org.jetbrains.kotlin:kotlin-reflect")
 	implementation("tools.jackson.module:jackson-module-kotlin")
-
 	runtimeOnly("org.postgresql:postgresql")
 	implementation("io.jsonwebtoken:jjwt-api:0.12.7")
 	runtimeOnly("io.jsonwebtoken:jjwt-impl:0.12.7")
@@ -42,6 +41,8 @@ dependencies {
 	implementation("org.springframework.security:spring-security-config")
 	implementation("org.springframework.boot:spring-boot-starter-security")
 	implementation("nl.basjes.parse.useragent:yauaa:7.28.1") // get device_info for refresh token
+	implementation("org.springframework.boot:spring-boot-starter-data-redis")
+	implementation("org.jetbrains.kotlin:kotlin-reflect")
 }
 
 configurations.all {
