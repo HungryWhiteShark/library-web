@@ -5,6 +5,7 @@ import java.time.LocalDateTime
 
 
 data class UserUpdateRequest(
+    var id: Long = 0L,
     var email: String = "",
     var fullName: String = "",
     var avatar: String? = null,
@@ -43,6 +44,7 @@ data class UserInfoRequest(
 
 
 class UserInfoResponse {
+    var id: Long = 0L
     var citizenId: String? = null
     var fullName: String = ""
     var email: String = ""
@@ -56,6 +58,7 @@ class UserInfoResponse {
 
     fun toUserInfo(): UserInfo {
         return UserInfo(
+            id = this.id,
             fullName = this.fullName,
             email = this.email,
             gender = this.gender,

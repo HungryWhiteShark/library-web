@@ -43,6 +43,7 @@ dependencies {
 	implementation("nl.basjes.parse.useragent:yauaa:7.28.1") // get device_info for refresh token
 	implementation("org.springframework.boot:spring-boot-starter-data-redis")
 	implementation("org.jetbrains.kotlin:kotlin-reflect")
+	implementation("org.springframework.boot:spring-boot-starter-liquibase")
 }
 
 configurations.all {

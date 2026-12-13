@@ -14,11 +14,11 @@ import org.springframework.stereotype.Service
 class CustomUserDetailService(private val jdbc: NamedParameterJdbcTemplate, private val db: DatabaseService): UserDetailsService {
 
     override fun loadUserByUsername(email: String): UserDetails {
-        val password = UserInfoRepo(jdbc, db).findPassword(email) ?:
+        val data = UserInfoRepo(jdbc, db).findPassword(email) ?:
             throw UsernameNotFoundException("User not found: $email")
         
         return User.builder().username(email)
-            .password(password)
+            .password(data["password"] as String?)
             // .roles(this.role.toString())
             .build()
     }

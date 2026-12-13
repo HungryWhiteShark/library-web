@@ -16,7 +16,7 @@ import kotlin.collections.set
 @Repository
 @Transactional
 class UserInfoRepo(private val jdbc: NamedParameterJdbcTemplate, private val db: DatabaseService) {
-    fun getUserInfo(password: String? = null, email: String? = null, total: Boolean = false,
+    fun getAllUser(password: String? = null, email: String? = null, total: Boolean = false,
                     phoneNumber: String? = null, fullName: String? = null, role: Int? = null, sort: String? = null, deleted: Boolean = false,
                     rawPage: Int = 0, rawSize: Int = 20): PaginationResponse<UserInfoResponse> {
         val params = hashMapOf<String, Any>()
@@ -84,35 +84,43 @@ class UserInfoRepo(private val jdbc: NamedParameterJdbcTemplate, private val db:
     }
 
 
-    fun findPassword(email: String): String? {
-        val params = hashMapOf<String, Any>("email" to email)
-        val sql = " select password from ${UserInfo.TABLE} where ${UserInfo::deleted.name} is null " +
-                " and ${UserInfo::email.name} = :email ".trimIndent()
-
-        return jdbc.queryForObject(sql, params, String::class.java)
-    }
-
-
-    fun findByEmail(email: String): List<UserInfoResponse> {
+    fun getOneUser(email: String? = null, id: Long? = null): UserInfoResponse? {
         val params = hashMapOf<String, Any>()
 
-        val sql = " select * from ${UserInfo.TABLE} where ${UserInfo::deleted.name} is null " +
-                " and ${UserInfo::email.name} = :email "
-        params["email"] = email
+        val sql = buildString {
+            append(" select * from ${UserInfo.TABLE} where ${UserInfo::deleted.name} is null ")
+            email?.let {
+                append(" and ${UserInfo::email.name} = :email ")
+                params["email"] = it
+            }
+            id?.let {
+                append(" and ${UserInfo::id.name} = :id ")
+                params["id"] = id
+            }
+        }
 
         return jdbc.query(sql, params,
             BeanPropertyRowMapper(UserInfoResponse::class.java)
-        )
+        ).firstOrNull()
+    }
+
+
+    fun findPassword(email: String): HashMap<*, *>? {
+        val params = hashMapOf<String, Any>("email" to email)
+        val sql = " select id, password from ${UserInfo.TABLE} where ${UserInfo::deleted.name} is null " +
+                " and ${UserInfo::email.name} = :email ".trimIndent()
+
+        return jdbc.queryForObject(sql, params, HashMap::class.java)
     }
 
 
     fun updatePassword(email: String, password: String): Boolean {
         val params = hashMapOf<String, Any>()
-        val updateSql = " update ${UserInfo.TABLE} set ${UserInfo::password.name} = :pass " +
+        val updateSql = " update ${UserInfo.TABLE} set ${UserInfo::password.name} = :password " +
                 " where ${UserInfo::email.name} = :email and ${UserInfo::deleted.name} is not null"
 
         params["email"] = email
-        params["pass"] = password
+        params["password"] = password
         val rowsAffected = jdbc.update(updateSql, params)
         return rowsAffected == 1
     }
@@ -126,12 +134,14 @@ class UserInfoRepo(private val jdbc: NamedParameterJdbcTemplate, private val db:
         return db.save(data)
     }
 
+
     fun sortExpression(sort: String): String {
         val parts = sort.split(",")
         val columnName = sortColumnMap[parts[0]]
         val order = parts[1]
         return "order by lower($columnName) $order nulls last"
     }
+
 
     private val sortColumnMap: Map<String, String> = mapOf(
         "fullName" to "full_name",

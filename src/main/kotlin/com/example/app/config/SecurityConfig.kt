@@ -1,6 +1,6 @@
-package com.example.app.model.service
+package com.example.app.config
 
-import com.example.app.utils.JwtAuthenticationFilter
+import com.example.app.security.JwtAuthenticationFilter
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.HttpMethod
@@ -20,6 +20,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 @Configuration
 @EnableWebSecurity
 class SecurityConfig(private val jwtAuthenticationFilter: JwtAuthenticationFilter) {
+    @Suppress("unused")
     @Bean
     fun filterChain(http: HttpSecurity): SecurityFilterChain {
         http

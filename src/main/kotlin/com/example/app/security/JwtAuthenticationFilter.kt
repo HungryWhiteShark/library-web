@@ -1,25 +1,25 @@
-package com.example.app.utils
+package com.example.app.security
 
 import com.example.app.config.JwtUtil
-import com.example.app.model.service.CustomUserDetailService
-import org.springframework.stereotype.Component
-import org.springframework.web.filter.OncePerRequestFilter
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
-import org.springframework.security.core.context.SecurityContextHolder
-import org.springframework.security.web.authentication.WebAuthenticationDetailsSource
-import org.springframework.web.servlet.HandlerExceptionResolver
 import org.springframework.beans.factory.annotation.Qualifier
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
+import org.springframework.security.core.authority.SimpleGrantedAuthority
+import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.security.core.userdetails.User
+import org.springframework.security.web.authentication.WebAuthenticationDetailsSource
+import org.springframework.stereotype.Component
+import org.springframework.web.filter.OncePerRequestFilter
+import org.springframework.web.servlet.HandlerExceptionResolver
+import org.springframework.security.core.userdetails.UserDetails
 
 
 
 @Component
-class JwtAuthenticationFilter(
-    private val userDetailService: CustomUserDetailService, private val jwtUtil: JwtUtil,
-    @Qualifier("handlerExceptionResolver")
-    private val exceptionResolver: HandlerExceptionResolver): OncePerRequestFilter() {
+class JwtAuthenticationFilter(private val jwtUtil: JwtUtil,
+    @Qualifier("handlerExceptionResolver") private val exceptionResolver: HandlerExceptionResolver): OncePerRequestFilter() {
     override fun doFilterInternal(request: HttpServletRequest, response: HttpServletResponse, filterChain: FilterChain) {
         try {
             val authHeader: String? = request.getHeader("Authorization")
@@ -28,14 +28,19 @@ class JwtAuthenticationFilter(
                 return
             }
 
-            val jwt = authHeader.substring(7)
-            val userEmail = jwtUtil.extractEmail(jwt)
+            val token = authHeader.substring(7)
+            val userEmail = jwtUtil.extractEmail(token)
 
             if (userEmail != null && SecurityContextHolder.getContext().authentication == null) {
-                val userDetail = userDetailService.loadUserByUsername(userEmail)
-                if (jwtUtil.isTokenValid(jwt, userEmail)) {
-                    val authToken = UsernamePasswordAuthenticationToken(userDetail, null,
-                        userDetail.authorities)
+                val role = jwtUtil.getAllClaims(token).id
+                val normalizedRole = if (role.startsWith("ROLE_")) role else "ROLE_$role"
+                val authorities = listOf(SimpleGrantedAuthority(normalizedRole))
+                val userDetail: UserDetails = User(userEmail, "", authorities)
+
+                if (jwtUtil.isTokenValid(token, userEmail)) {
+                    val authToken = UsernamePasswordAuthenticationToken(
+                        userDetail, null, userDetail.authorities)
+
                     authToken.details = WebAuthenticationDetailsSource().buildDetails(request)
                     SecurityContextHolder.getContext().authentication = authToken
                 }

@@ -6,10 +6,13 @@ spring:
     username: tester
     password: ${POSTGRES_PASSWORD}
     driver-class-name: org.postgresql.Driver
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/db.changelog-master.yaml
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     properties:
       hibernate:
         default_schema: test
@@ -22,7 +25,6 @@ spring:
       timeout: 2s
   cache:
     type: redis
-
 jwt:
   key: ${JWT_KEY}
   access-token-expiration: 3600000

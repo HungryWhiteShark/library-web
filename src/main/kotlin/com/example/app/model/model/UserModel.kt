@@ -1,5 +1,6 @@
 package com.example.app.model.model
 
+import com.example.app.config.ManualCacheService
 import com.example.app.db.UserInfo
 import com.example.app.model.dto.PaginationResponse
 import com.example.app.model.dto.UserUpdateRequest
@@ -11,17 +12,29 @@ import com.example.app.utils.LogUtils
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import java.time.Duration
 
 
 
 @Service
-class UserModel(@Value($$"${app.upload.dir}") private val uploadDir: String,
-    private val userRepo: UserInfoRepo,
-    private val passwordEncoder: PasswordEncoder) {
+class UserModel(@Value($$"${app.upload.dir}") private val uploadDir: String, private val userRepo: UserInfoRepo,
+    private val passwordEncoder: PasswordEncoder, private val manualCacheService: ManualCacheService) {
+
+    companion object {
+        private val PROFILE_CACHE_TTL: Duration = Duration.ofMinutes(10)
+        private fun profileKey(id: Long): String = "user:profile:v1:$id"
+        private fun emailToIdKey(email: String): String = "user:profile:v1:${email.trim().lowercase()}"
+    }
+
 
     fun registerUser(user: UserRegisterRequest): ResultDTO {
         return try {
-            userRepo.findByEmail(user.email).firstOrNull().let {
+            manualCacheService.getCache(user.email, UserInfoResponse::class.java)?.let {
+                return ResultDTO("user-already-exist", 101)
+            }
+
+            userRepo.getOneUser(email = user.email).let {
                 if (it == null) {
                     val hashedPassword = passwordEncoder.encode(user.password)
                     val new = UserInfo(
@@ -49,11 +62,11 @@ class UserModel(@Value($$"${app.upload.dir}") private val uploadDir: String,
     }
 
 
-    fun getUserInfo(
+    fun getAllUser(
         email: String?, fullName: String? = null, phoneNumber: String? = null, deleted: Boolean, total: Boolean? = false,
         page: Int = 0, size: Int = 0, role: Int? = null, sort: String? = null): PaginationResponse<UserInfoResponse> {
         return try {
-            return userRepo.getUserInfo(
+            return userRepo.getAllUser(
                 email = email, phoneNumber = phoneNumber, deleted = deleted, fullName = fullName,
                 rawPage = page, rawSize = size, total = total ?: false, role = role, sort = sort
             )
@@ -65,11 +78,46 @@ class UserModel(@Value($$"${app.upload.dir}") private val uploadDir: String,
     }
 
 
-    fun deleteUserInfo(email: String): ResultDTO {
+    fun getUserById(id: Long): UserInfoResponse {
+        val key = profileKey(id)
+        manualCacheService.getCache(key, UserInfoResponse::class.java)?.let { cached ->
+            return cached
+        }
+
+        userRepo.getOneUser(id = id).let {
+            if (it != null) {
+                manualCacheService.setCache(key, it, PROFILE_CACHE_TTL)
+            }
+            return it ?: throw NoSuchElementException("User not found with id: $id")
+        }
+    }
+
+
+    fun getUserByEmail(email: String): UserInfoResponse {
+        val normalizedEmail = email.trim().lowercase()
+        val emailKey = emailToIdKey(normalizedEmail)
+
+        val cacheId = manualCacheService.getCache(emailKey, String::class.java)?.toLong()
+        if (cacheId != null) return getUserById(cacheId)
+
+        userRepo.getOneUser(id = cacheId, email = email).let {
+            if (it != null) {
+                manualCacheService.setCache(emailKey, it.id, PROFILE_CACHE_TTL)
+                manualCacheService.setCache(profileKey(it.id), it, PROFILE_CACHE_TTL)
+            }
+            return it ?: throw NoSuchElementException("User not found with email: $normalizedEmail")
+        }
+    }
+
+
+    @Transactional
+    fun deleteUserInfo(id: Long): ResultDTO {
         return try {
-            userRepo.findByEmail(email).firstOrNull().let {
+            userRepo.getOneUser(id = id).let {
                 if (it != null) {
-                    return ResultDTO("", 100, userRepo.deleteUser(it.toUserInfo()))
+                    val data = userRepo.deleteUser(it.toUserInfo())
+                    manualCacheService.deleteCache(profileKey(id))
+                    return ResultDTO("", 100, data)
                 }
             }
 
@@ -83,9 +131,10 @@ class UserModel(@Value($$"${app.upload.dir}") private val uploadDir: String,
     }
 
 
+    @Transactional
     fun updateUserInfo(req: UserUpdateRequest): ResultDTO {
         return try {
-            userRepo.findByEmail(req.email).firstOrNull().let {
+            userRepo.getOneUser(id = req.id).let {
                 if (it != null) {
                     it.citizenId = req.citizenId
                     it.gender = req.gender
@@ -96,9 +145,12 @@ class UserModel(@Value($$"${app.upload.dir}") private val uploadDir: String,
                     it.timezone = req.timezone
 
                     userRepo.addUser(it.toUserInfo())
+                    manualCacheService.deleteCache(profileKey(req.id))
                     return ResultDTO("", 100)
                 }
             }
+
+
 
             LogUtils.logInfo("user-info-not-found")
             ResultDTO("user-info-not-found", 101)
@@ -110,13 +162,17 @@ class UserModel(@Value($$"${app.upload.dir}") private val uploadDir: String,
     }
 
 
+    @Transactional
     fun changeUserPassword(email: String, oldPassword: String, newPassword: String): ResultDTO {
         return try {
-            userRepo.findPassword(email = email).let {
-                if (passwordEncoder.matches(oldPassword, it)) {
+            userRepo.findPassword(email).let {
+                val id = it?.get("id") as Long
+                if (passwordEncoder.matches(oldPassword, it["password"] as String?)) {
                     val new = passwordEncoder.encode(newPassword)!!
                     return ResultDTO("", 100, userRepo.updatePassword(email, new))
                 }
+
+                manualCacheService.deleteCache(profileKey(id))
             }
 
             LogUtils.logInfo("password-not-correct")
@@ -131,7 +187,7 @@ class UserModel(@Value($$"${app.upload.dir}") private val uploadDir: String,
 
     fun checkAvailableEmail(email: String): ResultDTO {
         return try {
-            val res = userRepo.findByEmail(email).firstOrNull()
+            val res = userRepo.getOneUser(email = email)
             return ResultDTO("", 100, res == null)
         }
         catch (e: Exception) {

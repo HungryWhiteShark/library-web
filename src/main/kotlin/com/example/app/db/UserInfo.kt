@@ -1,24 +1,18 @@
 package com.example.app.db
 
 import jakarta.persistence.*
-import org.hibernate.annotations.CreationTimestamp
-import org.hibernate.annotations.UpdateTimestamp
 import java.io.Serializable
 import java.time.LocalDateTime
 
 
 
 @Entity
-@Table(
-    name = UserInfo.TABLE,
-    indexes = [
-        Index(name = "idx_${UserInfo.TABLE}_email",
-            columnList = "email, full_name, phone_number, date_updated desc, date_created desc"
-        )
-    ]
-)
+@Table(name = UserInfo.TABLE)
 data class UserInfo (
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    var id: Long = 0L,
+
     @Column(columnDefinition = "text", nullable = false)
     var email: String = "",
 
@@ -49,10 +43,10 @@ data class UserInfo (
     @Column(columnDefinition = "varchar(255)", nullable = false)
     var timezone: String = "Asia/Ho_Chi_Minh",
 
-    @Column(name = "date_created", updatable = false)
+    @Column(columnDefinition = "timestamp", updatable = false)
     var dateCreated: LocalDateTime = LocalDateTime.now(),
 
-    @Column(name = "date_updated", updatable = false)
+    @Column(columnDefinition = "timestamp", updatable = true)
     var dateUpdated: LocalDateTime = LocalDateTime.now(),
 
     @Column(columnDefinition = "timestamp", nullable = true)

@@ -27,13 +27,21 @@ class UserController(private val userModel: UserModel, private val imageService:
     @PostMapping(value = ["/user"])
     fun getUserInfo(@RequestBody req: UserInfoRequest): ResponseEntity<Any> {
         return try {
-            responseData(userModel.getUserInfo(req.email, req.fullName, req.phoneNumber,
+            responseData(userModel.getAllUser(req.email, req.fullName, req.phoneNumber,
                 req.deleted, req.total, req.page, req.size, req.role, req.sort))
         }
         catch (e: Exception) {
             LogUtils.logError(e.message.toString())
             response(500, "system-error")
         }
+    }
+
+
+    @GetMapping("/me")
+    fun getCurrentUser(@AuthenticationPrincipal principal: UserDetails): ResponseEntity<Any> {
+        val id = userModel.getUserByEmail(principal.username).id
+
+        return responseData(userModel.getUserById(id))
     }
 
 
@@ -60,9 +68,9 @@ class UserController(private val userModel: UserModel, private val imageService:
 
 
     @DeleteMapping(value = ["/delete"])
-    fun deleteUserInfo(@RequestParam email: String): ResponseEntity<Any> {
+    fun deleteUserInfo(@RequestParam id: Long): ResponseEntity<Any> {
         return try {
-            val result = userModel.deleteUserInfo(email)
+            val result = userModel.deleteUserInfo(id)
             return if (result.success) responseData(result.data)
             else response(result.code, result.message)
         }

@@ -36,23 +36,21 @@ class AuthenticationService(
             tokenValue = refreshToken
         )
         refreshTokenModel.createRefreshToken(data)
-        return AuthenticationResponse(accessToken, refreshToken, null)
+        return AuthenticationResponse(accessToken, refreshToken, authRequest.email)
     }
 
 
     fun refreshToken(requestToken: String?): AuthenticationResponse {
         val refreshToken = UUID.randomUUID().toString()
-        refreshTokenModel.updateRefreshToken(requestToken, refreshToken)
-            .data?.toString().let {
+        refreshTokenModel.updateRefreshToken(requestToken, refreshToken).data?.toString().let {
                 if (it != null) {
                     val user = userDetailService.loadUserByUsername(it)
                     val accessToken = jwtUtil.generateAccessToken(user)
                     return AuthenticationResponse(accessToken, refreshToken, it)
                 }
-                else return AuthenticationResponse(null,null, null)
+                else return AuthenticationResponse(null,null, "")
             }
     }
-
 
 
     fun deleteRefreshToken(email: String?, deviceInfo: String? = null, refreshToken: String? = null): String {

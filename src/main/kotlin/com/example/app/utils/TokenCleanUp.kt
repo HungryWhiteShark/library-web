@@ -2,7 +2,9 @@ package com.example.app.utils
 
 import com.example.app.db.RefreshToken
 import io.jsonwebtoken.ExpiredJwtException
+import org.hibernate.exception.ConstraintViolationException
 import org.springframework.http.HttpStatus
+import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import org.springframework.scheduling.annotation.Scheduled
@@ -19,6 +21,16 @@ class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
             .body(mapOf("error" to "Token has expired. Please refresh your session."))
     }
+
+
+    @ExceptionHandler(NoSuchElementException::class)
+    fun handleNotFound(ex: NoSuchElementException): ProblemDetail =
+        ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.message ?: "Resource Not Found")
+
+
+    @ExceptionHandler(ConstraintViolationException::class)
+    fun handleNotFound(ex: ConstraintViolationException): ProblemDetail =
+        ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.message ?: "Invalid request parameter")
 }
 
 
