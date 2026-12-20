@@ -28,6 +28,7 @@ class UserModel(@Value($$"${app.upload.dir}") private val uploadDir: String, pri
     }
 
 
+    @Transactional
     fun registerUser(user: UserRegisterRequest): ResultDTO {
         return try {
             manualCacheService.getCache(user.email, UserInfoResponse::class.java)?.let {
@@ -37,18 +38,22 @@ class UserModel(@Value($$"${app.upload.dir}") private val uploadDir: String, pri
             userRepo.getOneUser(email = user.email).let {
                 if (it == null) {
                     val hashedPassword = passwordEncoder.encode(user.password)
-                    val new = UserInfo(
-                        email = user.email,
-                        phoneNumber = user.phoneNumber,
-                        citizenId = user.citizenId,
-                        password = hashedPassword!!,
-                        fullName = user.fullName,
-                        birthdate = user.birthdate,
-                        gender = user.gender,
-                        avatar = uploadDir.split("/").last() + "/" + user.avatar,
-                        role = 2
-                    )
-                    return ResultDTO("", 100, userRepo.addUser(new))
+                    val new = UserInfoResponse()
+                    new.citizenId = user.citizenId
+                    new.fullName = user.fullName
+                    new.email = user.email
+                    new.birthdate = user.birthdate
+                    new.gender = user.gender
+                    new.phoneNumber = user.phoneNumber
+                    new.role = 2
+                    new.avatar = uploadDir.split("/").last() + "/" + user.avatar
+                    new.timezone = user.timezone
+
+                    val data: UserInfo = new.toUserInfo()
+                    data.password = hashedPassword!!
+
+                    userRepo.addUser(data)
+                    return ResultDTO("", 100, new)
                 }
             }
 
@@ -116,8 +121,12 @@ class UserModel(@Value($$"${app.upload.dir}") private val uploadDir: String, pri
             userRepo.getOneUser(id = id).let {
                 if (it != null) {
                     val data = userRepo.deleteUser(it.toUserInfo())
+                    data?.let { d ->
+                        manualCacheService.deleteCache(emailToIdKey(d.email))
+                    }
                     manualCacheService.deleteCache(profileKey(id))
-                    return ResultDTO("", 100, data)
+
+                    return ResultDTO("", 100, data?.deleted ?: false)
                 }
             }
 
@@ -144,13 +153,12 @@ class UserModel(@Value($$"${app.upload.dir}") private val uploadDir: String, pri
                     it.avatar = req.avatar
                     it.timezone = req.timezone
 
-                    userRepo.addUser(it.toUserInfo())
+                    val data = userRepo.addUser(it.toUserInfo())
                     manualCacheService.deleteCache(profileKey(req.id))
-                    return ResultDTO("", 100)
+
+                    return ResultDTO("", 100, data)
                 }
             }
-
-
 
             LogUtils.logInfo("user-info-not-found")
             ResultDTO("user-info-not-found", 101)
@@ -171,8 +179,6 @@ class UserModel(@Value($$"${app.upload.dir}") private val uploadDir: String, pri
                     val new = passwordEncoder.encode(newPassword)!!
                     return ResultDTO("", 100, userRepo.updatePassword(email, new))
                 }
-
-                manualCacheService.deleteCache(profileKey(id))
             }
 
             LogUtils.logInfo("password-not-correct")

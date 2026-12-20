@@ -30,6 +30,14 @@ data class UserRegisterRequest(
 )
 
 
+data class UserAuthResponse(
+    val id: Long = 0L,
+    val email: String = "",
+    val password: String = "",
+    val role: Int = 2
+)
+
+
 data class UserInfoRequest(
     val email: String? = null,
     val phoneNumber: String? = null,

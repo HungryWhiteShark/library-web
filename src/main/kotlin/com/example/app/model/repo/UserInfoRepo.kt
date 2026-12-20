@@ -2,6 +2,7 @@ package com.example.app.model.repo
 
 import com.example.app.db.UserInfo
 import com.example.app.model.dto.PaginationResponse
+import com.example.app.model.dto.UserAuthResponse
 import com.example.app.model.dto.UserInfoResponse
 import com.example.app.model.service.DatabaseService
 import jakarta.transaction.Transactional
@@ -101,6 +102,21 @@ class UserInfoRepo(private val jdbc: NamedParameterJdbcTemplate, private val db:
 
         return jdbc.query(sql, params,
             BeanPropertyRowMapper(UserInfoResponse::class.java)
+        ).firstOrNull()
+    }
+
+
+    fun getAuthUser(email: String): UserAuthResponse? {
+        val params = hashMapOf<String, Any>()
+
+        val sql = buildString {
+            append(" select id, email, password, role from ${UserInfo.TABLE} where ${UserInfo::deleted.name} is null ")
+            append(" and ${UserInfo::email.name} = :email ")
+            params["email"] = email
+        }
+
+        return jdbc.query(sql, params,
+            BeanPropertyRowMapper(UserAuthResponse::class.java)
         ).firstOrNull()
     }
 

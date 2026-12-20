@@ -37,7 +37,7 @@ class UserController(private val userModel: UserModel, private val imageService:
     }
 
 
-    @GetMapping("/me")
+    @GetMapping(value = ["/me"])
     fun getCurrentUser(@AuthenticationPrincipal principal: UserDetails): ResponseEntity<Any> {
         val id = userModel.getUserByEmail(principal.username).id
 

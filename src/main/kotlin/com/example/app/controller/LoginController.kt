@@ -87,7 +87,7 @@ class LoginController(private val authService: AuthenticationService,
     }
 
 
-    @GetMapping(value = ["/check_email"])
+    @GetMapping(value = ["/check-email"])
     fun checkAvailableEmail(@RequestParam email: String): ResponseEntity<Any> {
         return try {
             val result = userModel.checkAvailableEmail(email)
